@@ -407,7 +407,7 @@
       if(!collapsed){
         html+='<div class="grid">';
         apps.forEach(function(a){
-          html+='<div class="tile" data-v="'+esc(v.name)+'" data-a="'+esc(a.name)+'" data-s="'+a.status+'" data-url="'+esc(a.url||"")+'">'+
+          html+='<div class="tile" data-v="'+esc(v.name)+'" data-a="'+esc(a.name)+'" data-s="'+a.status+'" data-url="'+esc(a.url||"")+'" data-vid="'+esc(v.id)+'" data-key="'+esc(a.key||"")+'">'+
             '<div class="ti">'+(ICONS[a.icon]||ICON_DEFAULT)+'</div><h3>'+esc(a.name)+'</h3><p>'+esc(a.description||"")+'</p>'+
             (a.status==="soon"?'<span class="tag b-soon">soon</span>':'')+'</div>';
         });
@@ -433,7 +433,7 @@
       hh.onclick=function(){ var id=hh.dataset.vid; state.collapsed[id]=!state.collapsed[id]; saveCollapsed(); render(); };
     });
     c.querySelectorAll(".tile").forEach(function(t){
-      t.onclick=function(){ openApp(t.dataset.v, t.dataset.a, t.dataset.s, t.dataset.url); };
+      t.onclick=function(){ openApp(t.dataset.v, t.dataset.a, t.dataset.s, t.dataset.url, t.dataset.vid, t.dataset.key); };
     });
     c.querySelectorAll(".rolesel").forEach(function(s){
       s.onchange=async function(){ s.disabled=true; await sb.from("profiles").update({role:s.value}).eq("id",s.dataset.uid); await refreshAdmin(); };
@@ -470,11 +470,32 @@
     });
   }
 
-  function openApp(venue,app,status,url){
+  // Owner and developer: ask the venue for a one-time pass so the app opens already signed in.
+  // Any problem (or any other role) simply opens the app on its usual sign-in screen.
+  async function passUrl(vid,key,url){
+    if(!(state.role==="owner"||state.role==="developer") || !vid || !key) return url;
+    try{
+      var s=await sb.auth.getSession(); var tok=s.data.session ? s.data.session.access_token : "";
+      if(!tok) return url;
+      var ctl=new AbortController(); var tm=setTimeout(function(){ ctl.abort(); }, 8000);
+      var r=await fetch("/.netlify/functions/app-pass",{method:"POST",signal:ctl.signal,
+        headers:{Authorization:"Bearer "+tok,"content-type":"application/json"},body:JSON.stringify({venue:vid,app:key})});
+      clearTimeout(tm);
+      var j=await r.json();
+      return (j && j.url) ? j.url : url;
+    }catch(e){ return url; }
+  }
+  function openApp(venue,app,status,url,vid,key){
     if(status!=="soon" && url){
       var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
-      if(standalone){ window.location.href = url; }   // stay inside the installed Omnia app (swipe back to return)
-      else { window.open(url,"_blank","noopener"); }   // browser: new tab, Omnia stays open
+      if(standalone){ passUrl(vid,key,url).then(function(u){ window.location.href = u; }); }   // stay inside the installed Omnia app (swipe back to return)
+      else {
+        // open the tab straight away (browsers block tabs opened later), then send it to the app
+        var w=null; try{ w=window.open("","_blank"); }catch(e){}
+        if(w){ try{ w.opener=null; w.document.title="Opening "+app+"…"; w.document.body.innerHTML='<p style="font:16px system-ui;padding:24px;color:#555">Opening '+esc(app)+'…</p>'; }catch(e){}
+          passUrl(vid,key,url).then(function(u){ try{ w.location.replace(u); }catch(e){ w.location.href=u; } }); }
+        else { passUrl(vid,key,url).then(function(u){ window.location.href = u; }); }
+      }
       return;
     }
     var c=document.getElementById("content");
