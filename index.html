@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Omnia</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Omnia">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d1a">
+<style>
+  :root{
+    --bg:#0b0d1a; --panel:#141829; --panel2:#1b2036; --line:#272d47;
+    --text:#eef0f8; --muted:#9aa2c4; --faint:#6b729a;
+    --accent:#7c6cff; --accent2:#9b8cff; --ok:#3ecf8e; --warn:#f0b429; --ro:#5aa9ff; --err:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+  .hidden{display:none!important}
+  button{font-family:inherit;cursor:pointer}
+  input{font-family:inherit}
+
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:100%;max-width:400px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+  .wordmark{font-size:22px;font-weight:600;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+  .field input{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:11px 13px;font-size:16px}
+  .field input:focus{outline:none;border-color:var(--accent)}
+  .btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;margin-top:6px}
+  .btn:hover{background:var(--accent2)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);margin-top:10px}
+  .btn.ghost:hover{color:var(--text);border-color:var(--accent)}
+  .msg{font-size:13px;margin-top:12px;min-height:18px}
+  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+
+  #app{min-height:100vh;display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);
+    position:sticky;top:0;flex-wrap:wrap;z-index:5}
+  .top .wordmark{font-size:18px}
+  .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--muted)}
+  .pill b{color:var(--text);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px}
+  .link{background:none;border:none;color:var(--muted);font-size:13px;padding:6px}
+  .link:hover{color:var(--text)}
+
+  .wrap{padding:18px 16px 40px;max-width:1000px;margin:0 auto;width:100%}
+  .scope{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:22px;font-size:13px;color:var(--muted)}
+  .scope b{color:var(--text)}
+
+  .venue{margin-bottom:26px}
+  .vhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;cursor:pointer;user-select:none}
+  .vhead h2{font-size:16px;margin:0;font-weight:600}
+  .vsum{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right}
+  .chev{color:var(--muted);font-size:12px;width:12px;display:inline-block;text-align:center}
+  .badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600}
+  .b-live{background:rgba(62,207,142,.14);color:var(--ok)}
+  .b-soon{background:rgba(240,180,41,.14);color:var(--warn)}
+  .b-ro{background:rgba(90,169,255,.14);color:var(--ro)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;transition:.15s;position:relative;cursor:pointer}
+  .tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .tile .ti{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:10px;color:var(--accent2)}
+  .tile h3{font-size:14px;margin:0 0 3px;font-weight:600}
+  .tile p{font-size:12px;color:var(--faint);margin:0}
+  .tag{position:absolute;top:10px;right:10px;font-size:10px;padding:2px 7px;border-radius:999px}
+
+  .sys{background:var(--panel);border:1px dashed var(--accent);border-radius:12px;padding:16px;margin-top:8px}
+  .sys h2{font-size:15px;margin:0 0 4px}
+  .sys .r{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;gap:10px}
+  .sys .r:last-child{border:none}
+  .sys .k{color:var(--muted)} .sys .v{color:var(--text);font-weight:500;text-align:right}
+  .urow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .urow:last-child{border:none}
+  .uinfo{flex:1 1 150px;font-size:13px;word-break:break-all}
+  .rolesel{min-width:112px}
+  .vchecks{display:flex;gap:12px;flex-wrap:wrap;flex-basis:100%}
+  .vchk{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .foot{color:var(--faint);font-size:11.5px;text-align:center;padding:20px}
+  #toast{background:var(--panel2);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--text);margin-top:14px}
+  .empty{color:var(--muted);font-size:14px;padding:30px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+  .panel h4{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-bottom:10px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .stat .n{font-size:19px;font-weight:600}
+  .stat .l{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .rows{margin-top:4px}
+  .rowi{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .rowi:last-child{border:none}
+  .rowi .s{color:var(--muted);text-align:right;flex-shrink:0}
+  .loadingf{color:var(--faint);font-size:12.5px;padding:6px 0}
+  .sub{margin-top:14px}
+  .ti svg{display:block}
+  .invrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .invrow input{flex:1 1 180px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 11px;font-size:16px}
+  @media (max-width:560px){ .rtxt{display:none} .top{gap:8px} }
+</style>
+</head>
+<body>
+
+<div id="splash" style="min-height:100vh;display:flex;align-items:center;justify-content:center"><div class="logo" style="width:44px;height:44px;font-size:20px;border-radius:12px">O</div></div>
+
+<div id="login" class="hidden">
+  <div class="card">
+    <div class="brand"><div class="logo">O</div><div class="wordmark">Omnia</div></div>
+    <p class="sub">Multi-venue platform · master control</p>
+    <div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <button class="btn" id="signinBtn">Sign in</button>
+    <button class="btn ghost" id="signupBtn">Create account</button>
+    <div style="text-align:center;margin-top:10px"><button class="link" id="forgotBtn" style="font-size:12.5px">Forgot password?</button></div>
+    <div id="recoveryBox" class="hidden" style="margin-top:14px">
+      <div class="field"><label>New password</label><input id="newpw" type="password" autocomplete="new-password" placeholder="••••••••"></div>
+      <button class="btn" id="setpwBtn">Set new password</button>
+    </div>
+    <div class="msg" id="authMsg"></div>
+    <div style="text-align:center;color:var(--faint);font-size:11px;margin-top:18px">© 2026 Omnia · All rights reserved</div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="top">
+    <div class="logo" style="width:26px;height:26px;font-size:13px">O</div>
+    <div class="wordmark">Omnia</div>
+    <div id="vswitch"></div>
+    <div class="spacer"></div>
+    <div class="pill"><span class="dot"></span><b id="roleName"></b></div>
+    <button class="link" id="refreshBtn" title="Refresh data" aria-label="Refresh data">↻<span class="rtxt"> Refresh</span></button>
+    <button class="link" id="signoutBtn">Sign out</button>
+  </div>
+  <div class="wrap">
+    <div class="scope" id="scope"></div>
+    <div id="content"></div>
+    <div class="foot">Omnia · master control · live apps are never modified from here<br>© 2026 Omnia · All rights reserved</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+  var SUPABASE_URL = "https://ccmstysbuabxctkbqthp.supabase.co";
+  var SUPABASE_KEY = "sb_publishable_NovP_Q_SJxOfkx_Vt8TQxA_ixdRDGlQ";
+  var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+  function showLogin(){ document.getElementById("splash").classList.add("hidden"); document.getElementById("login").classList.remove("hidden"); }
+
+  var ICONS = {"wine": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 3h8l-.6 5.2a3.4 3.4 0 0 1-6.8 0L8 3z\"/><path d=\"M12 12v8\"/><path d=\"M8.5 20h7\"/></svg>", "clipboard": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"4\" width=\"12\" height=\"17\" rx=\"2\"/><path d=\"M9 4.5V3h6v1.5\"/><path d=\"M9 10h6M9 14h6\"/></svg>", "bag": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 8h14l-1 12H6L5 8z\"/><path d=\"M9 8V6a3 3 0 0 1 6 0v2\"/></svg>", "palette": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 15l5-4 4 3 3-2 6 4\"/><circle cx=\"16\" cy=\"9\" r=\"1.2\"/></svg>"};
+  var ICON_DEFAULT = "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/></svg>";
+  var ROLE_LABEL = {owner:"Owner", developer:"Developer", staff:"Staff"};
+  var state = { role:null, email:null, uid:null, venues:[], apps:[], venueFilter:"all", feed:null, feedLoading:false, feedAt:null, collapsed:{}, users:[], access:[], invites:[], invitesReady:false, inviteMsg:"" };
+  function loadCollapsed(){ try{ var s=localStorage.getItem("omnia.collapsed"); if(s) state.collapsed=JSON.parse(s)||{}; }catch(e){} }
+  function saveCollapsed(){ try{ localStorage.setItem("omnia.collapsed", JSON.stringify(state.collapsed)); }catch(e){} }
+  loadCollapsed();
+  function openOrders(t){ return ((t&&t.online_next7)||[]).filter(function(o){ return !/complet|cancel|refund|void/i.test(o.status||""); }); }
+  function sumTotals(rows){ var s=0; rows.forEach(function(o){ var n=parseFloat(String(o.total||"").replace(/[^0-9.]/g,"")); if(!isNaN(n)) s+=n; }); return s; }
+  function fmtShort(n){ n=Number(n)||0; return n>=1000000 ? "$"+(n/1000000).toFixed(2)+"m" : n>=1000 ? "$"+Math.round(n/1000)+"k" : "$"+Math.round(n); }
+  function venueHeadline(id){
+    if(id!=="leclos" || !state.feed || state.feed.error) return "";
+    var c=state.feed.cellar||{}, t=state.feed.team||{}, parts=[];
+    if(!c.error && c.value_at_cost!=null) parts.push(fmtShort(c.value_at_cost)+" cellar");
+    if(!t.error){ var n=openOrders(t).length; parts.push(n+" open order"+(n===1?"":"s")+" this week"); }
+    return parts.join(" · ");
+  }
+  function hhmm(d){ try{ return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }catch(e){ return ""; } }
+
+  async function loadAdmin(){
+    var pu = await sb.from("profiles").select("id,full_name,role");
+    state.users = pu.data || [];
+    var pa = await sb.from("venue_access").select("user_id,venue_id");
+    state.access = pa.data || [];
+    var pi = await sb.from("invites").select("email,role,venue_id").order("email");
+    state.invites = pi.data || [];
+    state.invitesReady = !pi.error;
+  }
+  async function refreshAdmin(){ await loadAdmin(); render(); }
+
+  function adminPanel(){
+    if(state.role!=="developer") return "";
+    var h='<div class="sys" style="border-style:solid"><h2>Users &amp; access</h2>'+
+      '<p style="color:var(--muted);font-size:12.5px;margin:0 0 10px">Staff create their own account at this site, then you set their role and which venues they can see. Owner &amp; Developer see every venue automatically.</p>';
+    if(!state.users.length){ h+='<div class="loadingf">No users yet.</div></div>'; return h; }
+    state.users.forEach(function(usr){
+      var acc = state.access.filter(function(a){return a.user_id===usr.id;}).map(function(a){return a.venue_id;});
+      var isSelf = usr.id===state.uid;
+      h+='<div class="urow"><div class="uinfo"><b>'+esc(usr.full_name||usr.id)+'</b>'+(isSelf?' <span style="color:var(--faint)">(you)</span>':'')+'</div>';
+      h+='<select class="rolesel" data-uid="'+usr.id+'"'+(isSelf?' disabled title="You can\'t change your own role"':'')+'>';
+      ["owner","developer","staff"].forEach(function(r){ h+='<option value="'+r+'"'+(usr.role===r?" selected":"")+'>'+r+'</option>'; });
+      h+='</select>';
+      if(!isSelf) h+='<a href="#" class="udel" data-uid="'+usr.id+'" data-name="'+esc(usr.full_name||"this user")+'" style="font-size:12.5px;color:var(--err);text-decoration:none">Remove</a>';
+      if(usr.role==="staff"){
+        h+='<div class="vchecks">';
+        state.venues.forEach(function(v){
+          var on = acc.indexOf(v.id)>-1;
+          h+='<label class="vchk"><input type="checkbox" class="vcb" data-uid="'+usr.id+'" data-vid="'+v.id+'"'+(on?" checked":"")+'> '+esc(v.name)+'</label>';
+        });
+        h+='</div>';
+      }
+      h+='</div>';
+    });
+    h+='<div class="sub"><h4>Invite someone</h4>'+
+       '<div class="invrow"><input id="invEmail" type="email" placeholder="email@example.com" autocomplete="off">'+
+       '<select id="invVenue"><option value="">No venue yet</option>'+state.venues.map(function(v){return '<option value="'+v.id+'">'+esc(v.name)+'</option>';}).join("")+'</select>'+
+       '<button class="btn" id="invBtn" style="width:auto;margin:0;padding:10px 16px">Invite</button></div>'+
+       '<div class="loadingf" id="invMsg">'+esc(state.inviteMsg||"Only invited emails can create an account. They join as Staff.")+'</div>';
+    if(state.invites.length){ h+='<div class="rows">';
+      state.invites.forEach(function(i){ var vn=(state.venues.filter(function(v){return v.id===i.venue_id;})[0]||{}).name||"no venue";
+        h+='<div class="rowi"><span>'+esc(i.email)+'</span><span class="s">pending · '+esc(vn)+' · <a href="#" class="invdel" data-email="'+esc(i.email)+'" style="color:var(--err)">remove</a></span></div>'; });
+      h+='</div>'; }
+    h+='</div>';
+    h+='</div>';
+    return h;
+  }
+
+  function msg(t,cls){ var m=document.getElementById("authMsg"); m.textContent=t||""; m.className="msg "+(cls||""); }
+
+  document.getElementById("signinBtn").onclick = async function(){
+    var email=document.getElementById("email").value.trim();
+    var pw=document.getElementById("password").value;
+    if(!email||!pw){ msg("Enter email and password.","err"); return; }
+    msg("Signing in…");
+    var r=await sb.auth.signInWithPassword({email:email,password:pw});
+    if(r.error){ msg(r.error.message,"err"); return; }
+    boot();
+  };
+  document.getElementById("signupBtn").onclick = async function(){
+    var email=document.getElementById("email").value.trim();
+    var pw=document.getElementById("password").value;
+    if(!email||!pw){ msg("Enter email and a password to create the account.","err"); return; }
+    if(pw.length<8){ msg("Use at least 8 characters.","err"); return; }
+    msg("Creating account…");
+    var r=await sb.auth.signUp({email:email,password:pw});
+    if(r.error){ msg(/database error|not_invited/i.test(r.error.message) ? "This email has not been invited yet. Ask your administrator for an invite." : r.error.message,"err"); return; }
+    if(r.data.session){ boot(); }
+    else { msg("Account created. Check your email to confirm, then sign in.","ok"); }
+  };
+  document.getElementById("signoutBtn").onclick = async function(){ if(window.__omniaTimer) clearInterval(window.__omniaTimer); await sb.auth.signOut(); location.reload(); };
+
+  document.getElementById("forgotBtn").onclick = async function(){
+    var email=document.getElementById("email").value.trim();
+    if(!email){ msg("Enter your email above first, then tap Forgot password.","err"); return; }
+    msg("Sending reset link…");
+    var r=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+    if(r.error){ msg(r.error.message,"err"); return; }
+    msg("Reset link sent to "+email+". Open the email and come back to set a new password.","ok");
+  };
+  document.getElementById("setpwBtn").onclick = async function(){
+    var pw=document.getElementById("newpw").value;
+    if(pw.length<8){ msg("Use at least 8 characters.","err"); return; }
+    msg("Updating password…");
+    var r=await sb.auth.updateUser({password:pw});
+    if(r.error){ msg(r.error.message,"err"); return; }
+    document.getElementById("recoveryBox").classList.add("hidden");
+    boot();
+  };
+  sb.auth.onAuthStateChange(function(event){
+    if(event==="PASSWORD_RECOVERY"){
+      document.getElementById("recoveryBox").classList.remove("hidden");
+      msg("Enter a new password below, then tap Set new password.","ok");
+    }
+  });
+  document.getElementById("refreshBtn").onclick = function(){ refreshAll(); };
+
+  async function refreshAll(){
+    var btn=document.getElementById("refreshBtn"); if(btn){ btn.disabled=true; btn.style.opacity=".5"; }
+    try{
+      var v=await sb.from("venues").select("*").order("sort");
+      var a=await sb.from("apps").select("*").order("sort");
+      if(v.data) state.venues=v.data;
+      if(a.data) state.apps=a.data;
+      state.venues.forEach(function(vv){ if(state.collapsed[vv.id]===undefined) state.collapsed[vv.id]=true; });
+      render();
+      if(state.role==="owner"||state.role==="developer") await fetchFeed();
+    }catch(e){}
+    if(btn){ btn.disabled=false; btn.style.opacity=""; }
+  }
+
+  async function boot(){
+    var u = await sb.auth.getUser();
+    var uid = u.data.user ? u.data.user.id : null;
+    state.uid = uid;
+    state.email = u.data.user ? u.data.user.email : "";
+    var prof = await sb.from("profiles").select("role,full_name").eq("id", uid).maybeSingle();
+    if(prof.error || !prof.data){ showLogin(); msg("Signed in, but your profile could not be loaded. Check your connection and try again.","err"); return; }
+    state.role = prof.data.role;
+    var v = await sb.from("venues").select("*").order("sort");
+    var a = await sb.from("apps").select("*").order("sort");
+    state.venues = v.data || [];
+    state.apps = a.data || [];
+    state.venueFilter = "all";
+    state.venues.forEach(function(vv){ if(state.collapsed[vv.id]===undefined) state.collapsed[vv.id]=true; });
+    if(state.role==="developer") await loadAdmin();
+    document.getElementById("splash").classList.add("hidden");
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    render();
+    if(state.role==="owner"||state.role==="developer") fetchFeed();
+    if(window.__omniaTimer) clearInterval(window.__omniaTimer);
+    window.__omniaTimer=setInterval(function(){
+      var ae=document.activeElement, typing = ae && (ae.tagName==="INPUT" || ae.tagName==="SELECT" || ae.tagName==="TEXTAREA");
+      if(document.visibilityState==="visible" && !typing) refreshAll();
+    }, 180000);
+  }
+
+  async function fetchFeed(){
+    state.feedLoading=true; render();
+    try{
+      var s=await sb.auth.getSession();
+      var tok=s.data.session ? s.data.session.access_token : "";
+      var r=await fetch("/.netlify/functions/venue-feed",{headers:{Authorization:"Bearer "+tok}});
+      state.feed=await r.json();
+      state.feedAt=new Date();
+    }catch(e){ state.feed={error:String(e)}; }
+    state.feedLoading=false; render();
+  }
+
+  function fmtMoney(n){ return (n==null)?"—":"$"+Math.round(Number(n)).toLocaleString(); }
+  function fmtNum(n){ return (n==null)?"—":Math.round(Number(n)).toLocaleString(); }
+  function sumObj(o){ var s=0; for(var k in (o||{})) s+=Number(o[k])||0; return s; }
+  function statTile(n,l){ return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+esc(l)+'</div></div>'; }
+
+  function fmtDay(d){ try{ var x=new Date(d+"T00:00:00"); return x.toLocaleDateString([], {weekday:"short", day:"numeric", month:"short"}); }catch(e){ return d||""; } }
+  function listRows(title, rows, emptyText, fn){
+    var h='<div class="sub"><h4>'+esc(title)+'</h4>';
+    if(rows && rows.length){ h+='<div class="rows">'; rows.forEach(function(r){ var x=fn(r); h+='<div class="rowi"><span>'+esc(x[0])+'</span><span class="s">'+esc(x[1])+'</span></div>'; }); h+='</div>'; }
+    else h+='<div class="loadingf">'+esc(emptyText)+'</div>';
+    return h+'</div>';
+  }
+  function leclosPanel(){
+    if(state.feedLoading && !state.feed) return '<div class="panel"><div class="loadingf">Loading live data…</div></div>';
+    if(!state.feed) return '';
+    var bad='<div class="panel"><div class="loadingf">Live data is unavailable right now. Tap Refresh to try again.</div></div>';
+    if(state.feed.error) return bad;
+    var c=state.feed.cellar||{}, t=state.feed.team||{};
+    if(c.error && t.error) return bad;
+    var h='<div class="panel"><h4>Live data'+(state.feedAt?' · updated '+hhmm(state.feedAt):'')+'</h4>';
+    var oo=openOrders(t);
+    h+='<div class="stats">'+
+       statTile(c.error?"—":fmtNum(c.wine_bottles_in_stock),"Wine bottles in stock")+
+       statTile(c.error?"—":fmtMoney(c.value_at_cost),"Cellar value at cost")+
+       statTile(t.error?"—":fmtNum(t.events_next7_count||0),"Events · next 7 days")+
+       statTile(t.error?"—":fmtNum(oo.length),"Open online orders · next 7 days")+
+       statTile(t.error?"—":fmtMoney(sumTotals(oo)),"Open orders value · next 7 days")+'</div>';
+    if(!t.error){
+      h+=listRows("Events · next 7 days", t.events_next7, "No events in the next 7 days.", function(e){
+        return [e.name||"Event", [fmtDay(e.date), e.time||"", e.guests?e.guests+" pax":"", e.status||""].filter(Boolean).join(" · ")]; });
+      h+=listRows("Open online orders · next 7 days", oo, "No open online orders in the next 7 days.", function(o){
+        return [(o.order_no?o.order_no+" · ":"")+(o.customer||"Order"), [fmtDay(o.date), o.time||"", o.mode||"", o.total||"", o.status||""].filter(Boolean).join(" · ")]; });
+    }
+    h+='</div>';
+    return h;
+  }
+
+  function render(){
+    var role = state.role, isOwner = role==="owner", isDev = role==="developer";
+    var multi = (isOwner||isDev) && state.venues.length>1;
+    document.getElementById("roleName").textContent = ROLE_LABEL[role]||role;
+
+    var vs=document.getElementById("vswitch");
+    if(multi){
+      var opts='<option value="all">All venues</option>';
+      state.venues.forEach(function(v){ opts+='<option value="'+v.id+'"'+(state.venueFilter===v.id?' selected':'')+'>'+v.name+'</option>'; });
+      vs.innerHTML='<select id="vsel">'+opts+'</select>';
+      document.getElementById("vsel").onchange=function(){ state.venueFilter=this.value; render(); };
+    } else vs.innerHTML="";
+
+    var names = state.venues.map(function(v){return v.name;}).join(" · ") || "no venues assigned";
+    document.getElementById("scope").innerHTML =
+      "<b>Access:</b> "+names +
+      (isDev?' &nbsp;·&nbsp; <span style="color:var(--accent2)">system layer</span>':'');
+    document.getElementById("scope").classList.toggle("hidden", !isDev);
+
+    var shown = state.venues;
+    if(multi && state.venueFilter!=="all") shown = state.venues.filter(function(v){return v.id===state.venueFilter;});
+
+    var html="";
+    if(shown.length===0){
+      html='<div class="empty">No venues are assigned to your account yet.</div>';
+    }
+    shown.forEach(function(v){
+      var apps = state.apps.filter(function(a){return a.venue_id===v.id;});
+      var allSoon = apps.length>0 && apps.every(function(a){return a.status==="soon";});
+      var collapsed = !!state.collapsed[v.id];
+      html+='<div class="venue"><div class="vhead vtoggle" data-vid="'+v.id+'">'+
+        '<span class="chev">'+(collapsed?"▸":"▾")+'</span>'+
+        '<h2>'+esc(v.name)+'</h2>'+
+        (allSoon?'<span class="badge b-soon">Coming soon</span>':'<span class="badge b-live">Live</span>')+
+        '<span class="vsum">'+esc(venueHeadline(v.id))+'</span></div>';
+      if(!collapsed){
+        html+='<div class="grid">';
+        apps.forEach(function(a){
+          html+='<div class="tile" data-v="'+esc(v.name)+'" data-a="'+esc(a.name)+'" data-s="'+a.status+'" data-url="'+esc(a.url||"")+'">'+
+            '<div class="ti">'+(ICONS[a.icon]||ICON_DEFAULT)+'</div><h3>'+esc(a.name)+'</h3><p>'+esc(a.description||"")+'</p>'+
+            (a.status==="soon"?'<span class="tag b-soon">soon</span>':'')+'</div>';
+        });
+        html+='</div>';
+        if(v.id==="leclos") html+=leclosPanel();
+      }
+      html+='</div>';
+    });
+
+    if(isDev){
+      html+='<div class="sys"><h2>System layer</h2>'+
+        '<p style="color:var(--muted);font-size:12.5px;margin:0 0 10px">Visible only to developers. The owner never sees this.</p>'+
+        '<div class="r"><span class="k">Signed in as</span><span class="v">'+esc(state.email)+'</span></div>'+
+        '<div class="r"><span class="k">Venues</span><span class="v">'+state.venues.length+'</span></div>'+
+        '<div class="r"><span class="k">Apps registered</span><span class="v">'+state.apps.length+'</span></div>'+
+        '<div class="r"><span class="k">Owner connections</span><span class="v">read-only</span></div>'+
+        '<div class="r"><span class="k">Access control</span><span class="v">row-level security (database)</span></div></div>';
+    }
+    if(isDev) html+=adminPanel();
+    var c=document.getElementById("content");
+    c.innerHTML=html;
+    c.querySelectorAll(".vtoggle").forEach(function(hh){
+      hh.onclick=function(){ var id=hh.dataset.vid; state.collapsed[id]=!state.collapsed[id]; saveCollapsed(); render(); };
+    });
+    c.querySelectorAll(".tile").forEach(function(t){
+      t.onclick=function(){ openApp(t.dataset.v, t.dataset.a, t.dataset.s, t.dataset.url); };
+    });
+    c.querySelectorAll(".rolesel").forEach(function(s){
+      s.onchange=async function(){ s.disabled=true; await sb.from("profiles").update({role:s.value}).eq("id",s.dataset.uid); await refreshAdmin(); };
+    });
+    var invBtn=document.getElementById("invBtn");
+    if(invBtn){ invBtn.onclick=async function(){
+      var em=(document.getElementById("invEmail").value||"").trim().toLowerCase();
+      var vid=document.getElementById("invVenue").value||null;
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ state.inviteMsg="Enter a valid email address."; render(); return; }
+      invBtn.disabled=true;
+      var r=await sb.from("invites").upsert({email:em, role:"staff", venue_id:vid});
+      state.inviteMsg = r.error ? "Could not save the invite. Try again." : ("Invited "+em+". They can now create their account.");
+      await refreshAdmin();
+    }; }
+    c.querySelectorAll(".udel").forEach(function(a){
+      a.onclick=async function(ev){
+        ev.preventDefault();
+        if(!window.confirm("Remove "+a.dataset.name+" from Omnia? Their account is deleted and they can no longer sign in. This cannot be undone.")) return;
+        var r=await sb.rpc("omnia_remove_user",{target:a.dataset.uid});
+        state.inviteMsg = r.error ? "Could not remove that user. Try again." : (a.dataset.name+" was removed.");
+        await refreshAdmin();
+      };
+    });
+    c.querySelectorAll(".invdel").forEach(function(a){
+      a.onclick=async function(ev){ ev.preventDefault(); await sb.from("invites").delete().eq("email",a.dataset.email); state.inviteMsg=""; await refreshAdmin(); };
+    });
+    c.querySelectorAll(".vcb").forEach(function(cb){
+      cb.onchange=async function(){
+        var uid=cb.dataset.uid, vid=cb.dataset.vid; cb.disabled=true;
+        if(cb.checked){ await sb.from("venue_access").insert({user_id:uid,venue_id:vid}); }
+        else { await sb.from("venue_access").delete().eq("user_id",uid).eq("venue_id",vid); }
+        await refreshAdmin();
+      };
+    });
+  }
+
+  function openApp(venue,app,status,url){
+    if(status!=="soon" && url){
+      var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      if(standalone){ window.location.href = url; }   // stay inside the installed Omnia app (swipe back to return)
+      else { window.open(url,"_blank","noopener"); }   // browser: new tab, Omnia stays open
+      return;
+    }
+    var c=document.getElementById("content");
+    var old=document.getElementById("toast"); if(old) old.remove();
+    var t=document.createElement("div"); t.id="toast";
+    t.innerHTML = status==="soon"
+      ? '<b>'+esc(venue)+' → '+esc(app)+'</b><br>Not built yet — to be cloned from the Le Clos codebase.'
+      : '<b>'+esc(venue)+' → '+esc(app)+'</b><br>Live app — link not set yet.';
+    c.appendChild(t);
+    t.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m];}); }
+
+  (async function(){
+    if(location.hash && location.hash.indexOf("type=recovery")>-1){ showLogin(); return; } // let the recovery UI handle it
+    try{ var s=await sb.auth.getSession(); if(s.data.session){ await boot(); } else { showLogin(); } }
+    catch(e){ showLogin(); }
+  })();
+</script>
+</body>
+</html>
