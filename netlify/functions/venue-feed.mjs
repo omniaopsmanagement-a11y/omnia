@@ -1,7 +1,7 @@
 // Omnia secure read-only proxy.
 // Verifies the caller is an owner/developer in Omnia, then fetches the read-only summaries
 // from each venue's projects using that venue's server-side token.
-import { VENUES, json, caller } from "../lib/venues.mjs";
+import { VENUES, venueHeaders, json, caller } from "../lib/venues.mjs";
 
 export default async (req) => {
   try {
@@ -9,15 +9,15 @@ export default async (req) => {
     if (!me) return json({ error: "not signed in" }, 401);
     if (me.role !== "owner" && me.role !== "developer") return json({ error: "forbidden" }, 403);
 
-    const call = (url, token) =>
-      !url ? Promise.resolve({ error: "not set up" }) :
-      fetch(url, { method: "POST", headers: { "x-omnia-token": token, "content-type": "application/json" } })
+    const call = (v, side) =>
+      !v[side] ? Promise.resolve({ error: "not set up" }) :
+      fetch(v[side], { method: "POST", headers: venueHeaders(v, side) })
         .then((x) => x.json())
         .catch((e) => ({ error: String(e) }));
 
     const venues = {};
     await Promise.all(Object.entries(VENUES).filter(([, v]) => v.token).map(async ([id, v]) => {
-      const [cellar, team] = await Promise.all([call(v.cellar, v.token), call(v.team, v.token)]);
+      const [cellar, team] = await Promise.all([call(v, "cellar"), call(v, "team")]);
       venues[id] = { cellar, team };
     }));
 

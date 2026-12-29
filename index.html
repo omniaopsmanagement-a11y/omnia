@@ -287,7 +287,7 @@
       if(a.data) state.apps=a.data;
       state.venues.forEach(function(vv){ if(state.collapsed[vv.id]===undefined) state.collapsed[vv.id]=true; });
       render();
-      if(state.role==="owner"||state.role==="developer") await fetchFeed();
+      if(state.role==="owner"||state.role==="developer"){ prefetchPasses(); await fetchFeed(); }
     }catch(e){}
     if(btn){ btn.disabled=false; btn.style.opacity=""; }
   }
@@ -311,7 +311,8 @@
     document.getElementById("login").classList.add("hidden");
     document.getElementById("app").classList.remove("hidden");
     render();
-    if(state.role==="owner"||state.role==="developer") fetchFeed();
+    if(state.role==="owner"||state.role==="developer"){ prefetchPasses(); fetchFeed(); }
+    document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible") prefetchPasses(); });
     if(window.__omniaTimer) clearInterval(window.__omniaTimer);
     window.__omniaTimer=setInterval(function(){
       var ae=document.activeElement, typing = ae && (ae.tagName==="INPUT" || ae.tagName==="SELECT" || ae.tagName==="TEXTAREA");
@@ -470,24 +471,56 @@
     });
   }
 
-  // Owner and developer: ask the venue for a one-time pass so the app opens already signed in.
+  // Owner and developer: the venue issues one-time passes so an app opens already signed in.
+  // Passes are fetched ahead of time (and renewed every few minutes) so a tap opens the app at once.
   // Any problem (or any other role) simply opens the app on its usual sign-in screen.
+  var PASS_FRESH_MS = 4*60*1000;   // passes last 5 minutes at the venue; treat them as stale after 4
+  state.passes = {}; state.passBusy = false;
+  async function fetchPasses(items){
+    var s=await sb.auth.getSession(); var tok=s.data.session ? s.data.session.access_token : "";
+    if(!tok || !items.length) return {};
+    var ctl=new AbortController(); var tm=setTimeout(function(){ ctl.abort(); }, 9000);
+    try{
+      var r=await fetch("/.netlify/functions/app-pass",{method:"POST",signal:ctl.signal,
+        headers:{Authorization:"Bearer "+tok,"content-type":"application/json"},body:JSON.stringify({items:items})});
+      var j=await r.json(); return (j && j.passes) || {};
+    }catch(e){ return {}; } finally { clearTimeout(tm); }
+  }
+  async function prefetchPasses(force){
+    if(!(state.role==="owner"||state.role==="developer") || state.passBusy) return;
+    var now=Date.now();
+    var items=state.apps.filter(function(a){ return a.status==="live" && a.url && a.key; })
+      .filter(function(a){ var p=state.passes[a.venue_id+"/"+a.key]; return force || !p || now-p.at > PASS_FRESH_MS/2; })
+      .map(function(a){ return {venue:a.venue_id, app:a.key}; });
+    if(!items.length) return;
+    state.passBusy=true;
+    try{
+      var got=await fetchPasses(items), at=Date.now();
+      Object.keys(got).forEach(function(k){ if(got[k] && got[k].url) state.passes[k]={url:got[k].url, at:at, pass:!!got[k].pass}; });
+    }finally{ state.passBusy=false; }
+  }
+  function takePass(vid,key){
+    var k=vid+"/"+key, p=state.passes[k];
+    if(!p || Date.now()-p.at >= PASS_FRESH_MS) return null;
+    if(p.pass){                                   // a pass works once: use it, then get the next one ready
+      delete state.passes[k];
+      setTimeout(function(){ prefetchPasses(); }, 1500);
+    }
+    return p.url;                                 // apps without one-tap sign-in open on their own sign-in screen
+  }
   async function passUrl(vid,key,url){
     if(!(state.role==="owner"||state.role==="developer") || !vid || !key) return url;
-    try{
-      var s=await sb.auth.getSession(); var tok=s.data.session ? s.data.session.access_token : "";
-      if(!tok) return url;
-      var ctl=new AbortController(); var tm=setTimeout(function(){ ctl.abort(); }, 8000);
-      var r=await fetch("/.netlify/functions/app-pass",{method:"POST",signal:ctl.signal,
-        headers:{Authorization:"Bearer "+tok,"content-type":"application/json"},body:JSON.stringify({venue:vid,app:key})});
-      clearTimeout(tm);
-      var j=await r.json();
-      return (j && j.url) ? j.url : url;
-    }catch(e){ return url; }
+    var got=await fetchPasses([{venue:vid, app:key}]); var g=got[vid+"/"+key];
+    return (g && g.url) ? g.url : url;
   }
   function openApp(venue,app,status,url,vid,key){
     if(status!=="soon" && url){
       var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      var ready = (state.role==="owner"||state.role==="developer") ? takePass(vid,key) : url;
+      if(ready){                                   // the usual case: open at once
+        if(standalone) window.location.href = ready; else window.open(ready,"_blank","noopener");
+        return;
+      }
       if(standalone){ passUrl(vid,key,url).then(function(u){ window.location.href = u; }); }   // stay inside the installed Omnia app (swipe back to return)
       else {
         // open the tab straight away (browsers block tabs opened later), then send it to the app
