@@ -167,9 +167,14 @@
   function openOrders(t){ return ((t&&t.online_next7)||[]).filter(function(o){ return !/complet|cancel|refund|void/i.test(o.status||""); }); }
   function sumTotals(rows){ var s=0; rows.forEach(function(o){ var n=parseFloat(String(o.total||"").replace(/[^0-9.]/g,"")); if(!isNaN(n)) s+=n; }); return s; }
   function fmtShort(n){ n=Number(n)||0; return n>=1000000 ? "$"+(n/1000000).toFixed(2)+"m" : n>=1000 ? "$"+Math.round(n/1000)+"k" : "$"+Math.round(n); }
+  function feedFor(id){
+    if(!state.feed || state.feed.error) return null;
+    if(state.feed.venues && state.feed.venues[id]) return state.feed.venues[id];
+    return id==="leclos" && (state.feed.cellar || state.feed.team) ? state.feed : null;   // older server reply
+  }
   function venueHeadline(id){
-    if(id!=="leclos" || !state.feed || state.feed.error) return "";
-    var c=state.feed.cellar||{}, t=state.feed.team||{}, parts=[];
+    var f=feedFor(id); if(!f) return "";
+    var c=f.cellar||{}, t=f.team||{}, parts=[];
     if(!c.error && c.value_at_cost!=null) parts.push(fmtShort(c.value_at_cost)+" cellar");
     if(!t.error){ var n=openOrders(t).length; parts.push(n+" open order"+(n===1?"":"s")+" this week"); }
     return parts.join(" · ");
@@ -338,12 +343,13 @@
     else h+='<div class="loadingf">'+esc(emptyText)+'</div>';
     return h+'</div>';
   }
-  function leclosPanel(){
+  function venuePanel(id){
     if(state.feedLoading && !state.feed) return '<div class="panel"><div class="loadingf">Loading live data…</div></div>';
     if(!state.feed) return '';
     var bad='<div class="panel"><div class="loadingf">Live data is unavailable right now. Tap Refresh to try again.</div></div>';
     if(state.feed.error) return bad;
-    var c=state.feed.cellar||{}, t=state.feed.team||{};
+    var f=feedFor(id); if(!f) return '';
+    var c=f.cellar||{}, t=f.team||{};
     if(c.error && t.error) return bad;
     var h='<div class="panel"><h4>Live data'+(state.feedAt?' · updated '+hhmm(state.feedAt):'')+'</h4>';
     var oo=openOrders(t);
@@ -406,7 +412,7 @@
             (a.status==="soon"?'<span class="tag b-soon">soon</span>':'')+'</div>';
         });
         html+='</div>';
-        if(v.id==="leclos") html+=leclosPanel();
+        html+=venuePanel(v.id);
       }
       html+='</div>';
     });
