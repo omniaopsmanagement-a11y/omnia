@@ -29,12 +29,15 @@ export default async (req) => {
       const row = apps.find((a) => a.venue_id === venue && a.key === app && a.status === "live" && a.url);
       if (!row) return null;
       const url = row.url, v = VENUES[venue], side = PROJECT_OF[app];
-      if (!v || !v.token || !side || !v[side]) return { url, pass: false };
-      const passUrl = v[side].replace(/omnia-feed\/?$/, "omnia-pass");
-      if (passUrl === v[side]) return { url, pass: false };
+      if (!v || !v.token) return { url, pass: false };
+      let host = ""; try { host = new URL(url).host; } catch {}
+      const own = v.pass && v.pass[host];   // this app hands out its own passes
+      if (!own && (!side || !v[side])) return { url, pass: false };
+      const passUrl = own || v[side].replace(/omnia-feed\/?$/, "omnia-pass");
+      if (!own && passUrl === v[side]) return { url, pass: false };
       const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 7000);
       const r = await fetch(passUrl, {
-        method: "POST", signal: ctl.signal, headers: venueHeaders(v, side),
+        method: "POST", signal: ctl.signal, headers: own ? { "x-omnia-token": v.token, "content-type": "application/json" } : venueHeaders(v, side),
         body: JSON.stringify({ app, role: me.role, email: me.email }),
       }).catch(() => null);
       clearTimeout(timer);

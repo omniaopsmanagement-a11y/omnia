@@ -4,7 +4,9 @@
 export const VENUES = {
   leclos:  { token: process.env.OMNIA_FEED_TOKEN,
              cellar: process.env.CELLAR_FEED_URL, cellarRegion: "ap-southeast-1",
-             team: process.env.TEAM_FEED_URL,     teamRegion: "ap-southeast-2" },
+             team: process.env.TEAM_FEED_URL,     teamRegion: "ap-southeast-2",
+             // apps that are not served by one of the two projects hand out their own passes (matched by web address)
+             pass: { "leclos-studio.netlify.app": "https://leclos-studio.netlify.app/api/omnia-pass" } },
   matisse: { token: process.env.MATISSE_FEED_TOKEN,
              cellar: process.env.MATISSE_CELLAR_FEED_URL, cellarRegion: "ap-southeast-1",
              team: process.env.MATISSE_TEAM_FEED_URL,     teamRegion: "ap-southeast-1" },
